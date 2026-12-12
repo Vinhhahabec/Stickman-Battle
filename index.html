@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Stickman Battle - Online, 2P & AI (v8)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body {
+    background: #0d1017;
+    color: #e2e8f0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 8px 10px;
+  }
+  .container {
+    width: 100%;
+    max-width: 1000px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Top Utility Bar */
+  .top-bar {
+    background: #131823;
+    border: 1px solid #222a3a;
+    border-radius: 10px;
+    padding: 6px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .btn-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  button {
+    background: #1a2130;
+    color: #cbd5e1;
+    border: 1px solid #2c364b;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  button:hover { background: #252f44; }
+  button.active {
+    background: #2563eb;
+    border-color: #3b82f6;
+    color: #fff;
+  }
+
+  /* HUD Cards */
+  .hud-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+  }
+  .hud-card {
+    background: #131823;
+    border: 1px solid #242d3f;
+    border-radius: 10px;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .hud-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .player-label {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+  }
+  .color-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #1b2232;
+    border: 1px solid #2e384e;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    color: #cbd5e1;
+    cursor: pointer;
+  }
+  .color-chip input[type="color"] {
+    width: 16px;
+    height: 16px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+  .hp-bg {
+    width: 100%;
+    height: 12px;
+    background: #1e2636;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .hp-bar {
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    transition: width 0.12s ease-out;
+  }
+  .p2-card .hp-bar { float: right; }
+  .vs-text {
+    font-size: 15px;
+    font-weight: 900;
+    color: #94a3b8;
+    letter-spacing: 1px;
+  }
+
+  /* Arena Canvas */
+  .arena-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 8.6;
+    max-height: 510px;
+    background: #111520;
+    border: 1px solid #232c3d;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Overlays */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(11, 14, 22, 0.9);
+    backdrop-filter: blur(4px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 20;
+    overflow-y: auto;
+  }
+  .hidden { display: none !important; }
+  .menu-panel {
+    background: #141a26;
+    border: 1px solid #283349;
+    border-radius: 14px;
+    padding: 16px 20px;
+    max-width: 640px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+  }
+  .menu-panel h1 {
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    color: #f8fafc;
+    margin-bottom: 4px;
+  }
+  .menu-sub {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-bottom: 12px;
+  }
+  .name-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+    text-align: left;
+  }
+  .field-box {
+    background: #0f141e;
+    border: 1px solid #263044;
+    border-radius: 8px;
+    padding: 7px 10px;
+  }
+  .field-box label {
+    display: block;
+    font-size: 11px;
+    color: #94a3b8;
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  input[type="text"] {
+    width: 100%;
+    background: #1a2233;
+    border: 1px solid #33415c;
+    color: #f8fafc;
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  input[type="text"]:focus { border-color: #38bdf8; }
+  .opt-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+  .online-panel {
+    background: #0f141e;
+    border: 1px dashed #2d3d5b;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    font-size: 11.5px;
+  }
+  .online-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    margin: 6px 0;
+  }
+  .btn-start {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    border: none;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+    padding: 9px 26px;
+    border-radius: 8px;
+    letter-spacing: 0.5px;
+  }
+  .btn-start:hover { background: linear-gradient(135deg, #f87171, #ef4444); }
+
+  /* Bottom Controls */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .ctrl-panel {
+    background: #121722;
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .ctrl-panel.p1-box { border: 1px solid rgba(239, 68, 68, 0.35); }
+  .ctrl-panel.p2-box { border: 1px solid rgba(34, 211, 238, 0.35); }
+  .ctrl-sub { display: flex; gap: 6px; align-items: center; }
+  .pad-btn {
+    width: 44px;
+    height: 36px;
+    background: #1a2130;
+    border: 1px solid #2b354a;
+    border-radius: 7px;
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+  }
+  .pad-btn.wide { width: 52px; }
+  .pad-btn:active, .pad-btn.pressed {
+    background: #2c3852;
+    border-color: #64748b;
+  }
+
+  .key-hints {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11px;
+    color: #94a3b8;
+    padding: 0 4px;
+  }
+  kbd {
+    background: #1e2636;
+    border: 1px solid #323e56;
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-family: inherit;
+    font-size: 10.5px;
+    color: #e2e8f0;
+  }
+
+  /* Modal */
+  .modal-card {
+    background: #141a26;
+    border: 1px solid #2a364d;
+    border-radius: 12px;
+    padding: 16px;
+    max-width: 480px;
+    width: 100%;
+    text-align: left;
+  }
+  .modal-card h3 { margin-bottom: 8px; font-size: 16px; }
+  .modal-card p, .modal-card li { font-size: 12.5px; color: #cbd5e1; line-height: 1.5; margin-bottom: 5px; }
+  .modal-card ul { padding-left: 18px; margin-bottom: 10px; }
+  .history-box {
+    max-height: 200px;
+    overflow-y: auto;
+    background: #0f141e;
+    border: 1px solid #222b3d;
+    border-radius: 8px;
+    padding: 8px;
+    margin: 8px 0;
+  }
+  .history-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    padding: 5px 4px;
+    border-bottom: 1px solid #1b2333;
+  }
+  .history-row:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Top Utility Bar -->
+  <div class="top-bar">
+    <div class="btn-group">
+      <button data-mode="2p" class="active">👥 2 Người</button>
+      <button data-mode="ai">🤖 Đấu Máy</button>
+      <button data-mode="online">🌐 Đấu Online</button>
+    </div>
+    <div class="btn-group">
+      <button data-diff="easy">Dễ</button>
+      <button data-diff="medium" class="active">Vừa</button>
+      <button data-diff="hard">Khó</button>
+    </div>
+    <div class="btn-group">
+      <button id="btnTopHistory">📜 Lịch sử (<span id="histCount">0</span>)</button>
+      <button id="btnTopGuide">📖 Hướng dẫn</button>
+    </div>
+  </div>
+
+  <!-- HUD Bar -->
+  <div class="hud-row">
+    <div class="hud-card p1-card">
+      <div class="hud-card-top">
+        <span class="player-label" id="hudP1Label" style="color:#FF0000;">P1</span>
+        <label class="color-chip">
+          <span>Chọn màu tự do</span>
+          <input type="color" id="p1ColorTop" value="#FF0000" />
+        </label>
+      </div>
+      <div class="hp-bg"><div class="hp-bar" id="p1HpBar" style="background:#FF0000;"></div></div>
+    </div>
+
+    <div class="vs-text">VS</div>
+
+    <div class="hud-card p2-card">
+      <div class="hud-card-top">
+        <span class="player-label" id="hudP2Label" style="color:#00FFFF;">P2</span>
+        <label class="color-chip">
+          <span>Chọn màu tự do</span>
+          <input type="color" id="p2ColorTop" value="#00FFFF" />
+        </label>
+      </div>
+      <div class="hp-bg"><div class="hp-bar" id="p2HpBar" style="background:#00FFFF;"></div></div>
+    </div>
+  </div>
+
+  <!-- Arena -->
+  <div class="arena-box">
+    <canvas id="gameCanvas" width="1000" height="500"></canvas>
+
+    <!-- Main Menu Overlay -->
+    <div class="overlay" id="menuOverlay">
+      <div class="menu-panel">
+        <h1>STICKMAN BATTLE</h1>
+        <p class="menu-sub">Đặt tên nhân vật tùy chỉnh, chọn chế độ chơi và đổi màu tự do!</p>
+
+        <div class="name-grid">
+          <div class="field-box">
+            <label for="p1NameInput">Tên nhân vật P1:</label>
+            <input type="text" id="p1NameInput" maxlength="16" value="P1" placeholder="Nhập tên P1..." />
+          </div>
+          <div class="field-box">
+            <label for="p2NameInput">Tên nhân vật P2:</label>
+            <input type="text" id="p2NameInput" maxlength="16" value="P2" placeholder="Nhập tên P2..." />
+          </div>
+        </div>
+
+        <div class="opt-row">
+          <strong>Chế độ:</strong>
+          <button data-mode="2p" class="active">👥 2 Người</button>
+          <button data-mode="ai">🤖 Đấu Máy</button>
+          <button data-mode="online">🌐 Online</button>
+          <span style="color:#475569;">|</span>
+          <strong>Máy:</strong>
+          <button data-diff="easy">Dễ</button>
+          <button data-diff="medium" class="active">Vừa</button>
+          <button data-diff="hard">Khó</button>
+        </div>
+
+        <div class="online-panel">
+          <div><strong>Đấu Online 2 máy khác nhau:</strong> Tạo phòng lấy mã gửi cho người kia, hoặc nhập mã phòng để vào.</div>
+          <div class="online-row">
+            <button id="btnCreateRoom">Tạo phòng (Làm P1)</button>
+            <button id="btnCopyRoom">Copy</button>
+            <input type="text" id="roomCodeInput" placeholder="Mã phòng..." style="width:130px; padding:4px 8px;" />
+            <button id="btnJoinRoom">Vào phòng (Làm P2)</button>
+          </div>
+          <div id="roomStatus" style="color:#93c5fd;">Trạng thái: Chưa kết nối phòng</div>
+        </div>
+
+        <div class="btn-group" style="justify-content:center;">
+          <button class="btn-start" id="btnStart">BẮT ĐẦU</button>
+          <button id="btnMenuHistory">📜 LỊCH SỬ</button>
+          <button id="btnMenuGuide">📖 HƯỚNG DẪN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Winner Overlay -->
+    <div class="overlay hidden" id="endOverlay">
+      <div class="menu-panel" style="max-width:400px;">
+        <h1 id="winTitle">CHIẾN THẮNG!</h1>
+        <p id="winSub" class="menu-sub" style="font-size:14px; color:#f1f5f9; margin-top:6px;"></p>
+        <div class="btn-group" style="justify-content:center; margin-top:12px;">
+          <button class="btn-start" id="btnReplay">CHƠI LẠI</button>
+          <button id="btnToMenu">VỀ MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- History Overlay -->
+    <div class="overlay hidden" id="historyOverlay">
+      <div class="modal-card">
+        <h3>📜 LỊCH SỬ TRẬN ĐẤU</h3>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+          <span>Tổng số trận: <strong id="totalMatches">0</strong></span>
+          <button id="btnClearHist" style="background:#7f1d1d; border-color:#ef4444;">Xóa lịch sử</button>
+        </div>
+        <div class="history-box" id="historyList">Chưa có trận đấu nào được ghi lại.</div>
+        <div style="text-align:right;"><button id="btnCloseHist">ĐÓNG</button></div>
+      </div>
+    </div>
+
+    <!-- Guide Overlay -->
+    <div class="overlay hidden" id="guideOverlay">
+      <div class="modal-card">
+        <h3>📖 HƯỚNG DẪN & LUẬT CHƠI</h3>
+        <p>Hạ thanh máu đối thủ về 0 để thắng. <strong>Đấm</strong> nhanh (8 sát thương), <strong>Đá</strong> tầm xa &amp; mạnh hơn (13 sát thương).</p>
+        <ul>
+          <li><strong>P1 (hoặc Online):</strong> <kbd>A</kbd> <kbd>D</kbd> Chạy, <kbd>W</kbd> Nhảy, <kbd>F</kbd> Đấm, <kbd>G</kbd> Đá (có thể giữ nút để đánh liên tục)</li>
+          <li><strong>P2 (cùng máy):</strong> <kbd>◀</kbd> <kbd>▶</kbd> Chạy, <kbd>▲</kbd> Nhảy, <kbd>K</kbd> Đấm, <kbd>L</kbd> Đá (có thể giữ nút để đánh liên tục)</li>
+          <li><strong>Tùy chỉnh:</strong> Nhập tên nhân vật ở màn hình chính và bấm vào ô màu ở thanh trên để đổi màu nhân vật bất kỳ lúc nào.</li>
+        </ul>
+        <div style="text-align:right;"><button id="btnCloseGuide" class="active">ĐÃ HIỂU</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Touch Controls -->
+  <div class="controls-grid">
+    <div class="ctrl-panel p1-box">
+      <div class="ctrl-sub">
+        <button class="pad-btn" data-key="KeyA">◀</button>
+        <button class="pad-btn" data-key="KeyW">▲</button>
+        <button class="pad-btn" data-key="KeyD">▶</button>
+      </div>
+      <div class="ctrl-sub">
+        <button class="pad-btn wide" data-key="KeyF">ĐẤM</button>
+        <button class="pad-btn wide" data-key="KeyG">ĐÁ</button>
+      </div>
+    </div>
+
+    <div class="ctrl-panel p2-box">
+      <div class="ctrl-sub">
+        <button class="pad-btn" data-key="ArrowLeft">◀</button>
+        <button class="pad-btn" data-key="ArrowUp">▲</button>
+        <button class="pad-btn" data-key="ArrowRight">▶</button>
+      </div>
+      <div class="ctrl-sub">
+        <button class="pad-btn wide" data-key="KeyK">ĐẤM</button>
+        <button class="pad-btn wide" data-key="KeyL">ĐÁ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Key Hints -->
+  <div class="key-hints">
+    <div><strong>P1 (hoặc Online):</strong> <kbd>A</kbd> <kbd>D</kbd> Chạy | <kbd>W</kbd> Nhảy | <kbd>F</kbd> Đấm | <kbd>G</kbd> Đá</div>
+    <div><strong>P2 (cùng máy):</strong> <kbd>◀</kbd> <kbd>▶</kbd> Chạy | <kbd>▲</kbd> Nhảy | <kbd>K</kbd> Đấm | <kbd>L</kbd> Đá</div>
+  </div>
+
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const GROUND_Y = 445;
+  const GRAVITY = 0.72;
+
+  let gameMode = '2p';
+  let aiDifficulty = 'medium';
+  let p1Color = '#FF0000';
+  let p2Color = '#00FFFF';
+  let p1Name = 'P1';
+  let p2Name = 'P2';
+  let gameRunning = false;
+  let roomCode = '';
+  let onlineChannel = null;
+  let onlineRole = null;
+
+  const keys = {};
+  let particles = [];
+  let aiTick = 0;
+
+  // History
+  let matchHistory = [];
+  try {
+    matchHistory = JSON.parse(localStorage.getItem('sb_v8_history') || '[]');
+  } catch (e) { matchHistory = []; }
+
+  function saveHistory() {
+    try { localStorage.setItem('sb_v8_history', JSON.stringify(matchHistory)); } catch (e) {}
+    renderHistory();
+  }
+
+  function esc(str) {
+    return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function renderHistory() {
+    document.getElementById('histCount').textContent = matchHistory.length;
+    document.getElementById('totalMatches').textContent = matchHistory.length;
+    const box = document.getElementById('historyList');
+    if (!matchHistory.length) {
+      box.innerHTML = 'Chưa có trận đấu nào được ghi lại.';
+      return;
+    }
+    box.innerHTML = matchHistory.map(m => `
+      <div class="history-row">
+        <span><strong>${esc(m.winner)}</strong> thắng ${esc(m.loser)} (${m.mode})</span>
+        <span style="color:#94a3b8;">${m.time}</span>
+      </div>
+    `).join('');
+  }
+
+  // Name & Color Sync
+  const p1NameInput = document.getElementById('p1NameInput');
+  const p2NameInput = document.getElementById('p2NameInput');
+  const hudP1Label = document.getElementById('hudP1Label');
+  const hudP2Label = document.getElementById('hudP2Label');
+
+  function syncNames() {
+    p1Name = p1NameInput.value.trim() || 'P1';
+    const defP2 = gameMode === 'ai' ? 'AI' : 'P2';
+    p2Name = p2NameInput.value.trim() || defP2;
+    hudP1Label.textContent = p1Name;
+    hudP2Label.textContent = p2Name;
+  }
+
+  p1NameInput.addEventListener('input', syncNames);
+  p2NameInput.addEventListener('input', syncNames);
+
+  document.getElementById('p1ColorTop').addEventListener('input', e => {
+    p1Color = e.target.value;
+    hudP1Label.style.color = p1Color;
+    document.getElementById('p1HpBar').style.background = p1Color;
+    if (p1) p1.color = p1Color;
+  });
+
+  document.getElementById('p2ColorTop').addEventListener('input', e => {
+    p2Color = e.target.value;
+    hudP2Label.style.color = p2Color;
+    document.getElementById('p2HpBar').style.background = p2Color;
+    if (p2) p2.color = p2Color;
+  });
+
+  function setMode(mode) {
+    gameMode = mode;
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+    if (mode === 'ai' && (p2NameInput.value === 'P2' || !p2NameInput.value.trim())) {
+      p2NameInput.value = 'AI';
+    } else if (mode !== 'ai' && p2NameInput.value === 'AI') {
+      p2NameInput.value = 'P2';
+    }
+    syncNames();
+  }
+
+  function setDiff(diff) {
+    aiDifficulty = diff;
+    document.querySelectorAll('[data-diff]').forEach(b => b.classList.toggle('active', b.dataset.diff === diff));
+  }
+
+  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  document.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => setDiff(b.dataset.diff)));
+
+  // Online Room
+  document.getElementById('btnCreateRoom').addEventListener('click', () => {
+    roomCode = 'SB-' + Math.random().toString(36).substring(2, 7).toUpperCase();
+    document.getElementById('roomCodeInput').value = roomCode;
+    onlineRole = 'p1';
+    setMode('online');
+    connectRoom(roomCode);
+    document.getElementById('roomStatus').textContent = `Trạng thái: Đã tạo phòng ${roomCode} (Bạn là P1)`;
+  });
+
+  document.getElementById('btnCopyRoom').addEventListener('click', () => {
+    const c = document.getElementById('roomCodeInput').value.trim();
+    if (!c) return;
+    navigator.clipboard?.writeText(c);
+    document.getElementById('roomStatus').textContent = `Trạng thái: Đã sao chép mã phòng ${c}`;
+  });
+
+  document.getElementById('btnJoinRoom').addEventListener('click', () => {
+    const c = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+    if (!c) return;
+    roomCode = c;
+    onlineRole = 'p2';
+    setMode('online');
+    connectRoom(roomCode);
+    onlineChannel?.postMessage({ type: 'join', name: p1Name, color: p1Color });
+    document.getElementById('roomStatus').textContent = `Trạng thái: Đã vào phòng ${roomCode} (Bạn là P2)`;
+  });
+
+  function connectRoom(code) {
+    if (onlineChannel) onlineChannel.close();
+    if ('BroadcastChannel' in window) {
+      onlineChannel = new BroadcastChannel('sb_v8_room_' + code);
+      onlineChannel.onmessage = ev => {
+        const msg = ev.data;
+        if (!msg) return;
+        if (msg.type === 'join' && onlineRole === 'p1') {
+          p2NameInput.value = msg.name || 'P2';
+          syncNames();
+          document.getElementById('roomStatus').textContent = `Trạng thái: ${p2Name} đã vào phòng ${roomCode}!`;
+          onlineChannel.postMessage({ type: 'sync', name: p1Name });
+        } else if (msg.type === 'sync' && onlineRole === 'p2') {
+          p2NameInput.value = p1NameInput.value;
+          p1NameInput.value = msg.name || 'P1';
+          syncNames();
+        } else if (msg.type === 'start' && !gameRunning) {
+          startMatch(false);
+        } else if (msg.type === 'state' && gameRunning) {
+          const target = onlineRole === 'p1' ? p2 : p1;
+          if (target) {
+            if (msg.action === 'punch') target.punch();
+            if (msg.action === 'kick') target.kick();
+            if (typeof msg.x === 'number') {
+              target.x = msg.x;
+              target.y = msg.y;
+              target.facing = msg.facing;
+            }
+          }
+        }
+      };
+    }
+  }
+
+  // Stickman Fighter - Exact Match to Screenshot Silhouette
+  class Stickman {
+    constructor(x, facing, color, isP1) {
+      this.x = x;
+      this.y = GROUND_Y;
+      this.vx = 0;
+      this.vy = 0;
+      this.facing = facing;
+      this.color = color;
+      this.isP1 = isP1;
+      this.hp = 100;
+      this.maxHp = 100;
+      this.attackType = null;
+      this.attackTimer = 0;
+      this.cooldown = 0;
+      this.hitLanded = false;
+      this.hurtTimer = 0;
+      this.walkPhase = 0;
+      this.idlePhase = 0;
+    }
+
+    get name() {
+      return this.isP1 ? p1Name : p2Name;
+    }
+
+    punch() {
+      if (this.cooldown > 0 || this.hurtTimer > 0) return false;
+      this.attackType = 'punch';
+      this.attackTimer = 14;
+      this.cooldown = 18;
+      this.hitLanded = false;
+      beep(310, 0.05);
+      return true;
+    }
+
+    kick() {
+      if (this.cooldown > 0 || this.hurtTimer > 0) return false;
+      this.attackType = 'kick';
+      this.attackTimer = 18;
+      this.cooldown = 24;
+      this.hitLanded = false;
+      beep(210, 0.08);
+      return true;
+    }
+
+    update(opp) {
+      this.idlePhase += 0.08;
+      if (this.cooldown > 0) this.cooldown--;
+      if (this.hurtTimer > 0) this.hurtTimer--;
+
+      if (this.attackTimer > 0) {
+        this.attackTimer--;
+        if (!this.hitLanded && this.attackTimer >= 5 && this.attackTimer <= 11) {
+          const reach = this.attackType === 'kick' ? 88 : 66;
+          const dmg = this.attackType === 'kick' ? 13 : 8;
+          const dx = opp.x - this.x;
+          const dy = Math.abs(opp.y - this.y);
+          if (Math.sign(dx) === this.facing && Math.abs(dx) <= reach && dy < 75) {
+            this.hitLanded = true;
+            opp.hit(dmg, this.facing);
+          }
+        }
+        if (this.attackTimer === 0) this.attackType = null;
+      }
+
+      this.x += this.vx;
+      this.y += this.vy;
+
+      if (this.y < GROUND_Y) {
+        this.vy += GRAVITY;
+      } else {
+        this.y = GROUND_Y;
+        this.vy = 0;
+      }
+
+      if (this.x < 45) this.x = 45;
+      if (this.x > canvas.width - 45) this.x = canvas.width - 45;
+
+      if (Math.abs(this.vx) > 0.4 && this.y === GROUND_Y) {
+        this.walkPhase += 0.28;
+      } else {
+        this.walkPhase = 0;
+      }
+    }
+
+    hit(dmg, dir) {
+      this.hp = Math.max(0, this.hp - dmg);
+      this.hurtTimer = 7;
+      this.vx = dir * 5.5;
+      this.vy = -3.2;
+      spawnSparks(this.x, this.y - 68, this.color);
+      beep(135, 0.1);
+      updateHud();
+    }
+
+    draw() {
+      ctx.save();
+      const fillCol = this.hurtTimer > 0 ? '#ffffff' : this.color;
+      const isIdle = this.y === GROUND_Y && Math.abs(this.vx) < 0.2 && !this.attackType;
+      const bob = isIdle ? Math.sin(this.idlePhase) * 1.2 : 0;
+
+      const headY = this.y - 104 + bob;
+      const neckY = this.y - 86 + bob;
+      const shoulderY = this.y - 81 + bob;
+      const hipY = this.y - 46 + bob;
+      const footY = this.y - 5;
+
+      // Name label above character
+      if (this.name && this.name !== 'P1' && this.name !== 'P2') {
+        ctx.font = 'bold 13px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText(this.name, this.x, headY - 22);
+      }
+
+      ctx.strokeStyle = fillCol;
+      ctx.fillStyle = fillCol;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // 1. Solid Circle Head
+      ctx.beginPath();
+      ctx.arc(this.x, headY, 15.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. Vertical Torso
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      ctx.moveTo(this.x, neckY);
+      ctx.lineTo(this.x, hipY);
+      ctx.stroke();
+
+      // 3. Legs
+      ctx.lineWidth = 9.5;
+      const stride = Math.sin(this.walkPhase) * 15;
+
+      if (this.attackType === 'kick' && this.attackTimer > 3) {
+        // Standing leg
+        ctx.beginPath();
+        ctx.moveTo(this.x, hipY);
+        ctx.lineTo(this.x - this.facing * 4, footY);
+        ctx.stroke();
+
+        // Kicking leg
+        ctx.beginPath();
+        ctx.moveTo(this.x, hipY);
+        ctx.lineTo(this.x + this.facing * 30, hipY - 8);
+        ctx.lineTo(this.x + this.facing * 58, hipY - 14);
+        ctx.stroke();
+      } else if (Math.abs(stride) > 0.5) {
+        // Walking / Running legs
+        ctx.beginPath();
+        ctx.moveTo(this.x, hipY);
+        ctx.lineTo(this.x - stride, footY);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(this.x, hipY);
+        ctx.lineTo(this.x + stride, footY);
+        ctx.stroke();
+      } else {
+        // Straight vertical legs when standing still
+        ctx.beginPath();
+        ctx.moveTo(this.x - 2.2, hipY);
+        ctx.lineTo(this.x - 2.2, footY);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(this.x + 2.2, hipY);
+        ctx.lineTo(this.x + 2.2, footY);
+        ctx.stroke();
+      }
+
+      // 4. Arms
+      ctx.lineWidth = 8;
+
+      // Back Arm
+      ctx.beginPath();
+      ctx.moveTo(this.x - this.facing * 2, shoulderY);
+      ctx.lineTo(this.x - this.facing * 15, shoulderY + 12);
+      ctx.lineTo(this.x - this.facing * 3, shoulderY + 23);
+      ctx.stroke();
+
+      // Front / Punching Arm
+      ctx.beginPath();
+      ctx.moveTo(this.x + this.facing * 2, shoulderY);
+      if (this.attackType === 'punch' && this.attackTimer > 3) {
+        ctx.lineTo(this.x + this.facing * 28, shoulderY - 2);
+        ctx.lineTo(this.x + this.facing * 50, shoulderY - 3);
+      } else {
+        ctx.lineTo(this.x + this.facing * 15, shoulderY + 13);
+        ctx.lineTo(this.x + this.facing * 17, shoulderY - 5);
+      }
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  let p1 = new Stickman(280, 1, p1Color, true);
+  let p2 = new Stickman(720, -1, p2Color, false);
+
+  function spawnSparks(x, y, color) {
+    for (let i = 0; i < 10; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = 2 + Math.random() * 4.5;
+      particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 15, color });
+    }
+  }
+
+  function beep(freq, dur) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!window._ac) window._ac = new AC();
+      const o = window._ac.createOscillator();
+      const g = window._ac.createGain();
+      o.frequency.value = freq;
+      o.type = 'triangle';
+      g.gain.setValueAtTime(0.07, window._ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, window._ac.currentTime + dur);
+      o.connect(g); g.connect(window._ac.destination);
+      o.start(); o.stop(window._ac.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function updateHud() {
+    document.getElementById('p1HpBar').style.width = (p1.hp / p1.maxHp * 100) + '%';
+    document.getElementById('p2HpBar').style.width = (p2.hp / p2.maxHp * 100) + '%';
+  }
+
+  function startMatch(broadcast = true) {
+    syncNames();
+    p1 = new Stickman(280, 1, p1Color, true);
+    p2 = new Stickman(720, -1, p2Color, false);
+    particles = [];
+    updateHud();
+    document.getElementById('menuOverlay').classList.add('hidden');
+    document.getElementById('endOverlay').classList.add('hidden');
+    gameRunning = true;
+    if (broadcast && gameMode === 'online' && onlineChannel) {
+      onlineChannel.postMessage({ type: 'start' });
+    }
+  }
+
+  function finishMatch(winner, loser) {
+    gameRunning = false;
+    document.getElementById('winTitle').textContent = `${winner.name.toUpperCase()} CHIẾN THẮNG!`;
+    document.getElementById('winSub').textContent = `${winner.name} đánh bại ${loser.name} (Còn ${winner.hp} HP)`;
+    document.getElementById('endOverlay').classList.remove('hidden');
+
+    const modeName = gameMode === '2p' ? '2 Người' : gameMode === 'ai' ? `Đấu Máy (${aiDifficulty})` : 'Online';
+    const time = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    matchHistory.unshift({ winner: winner.name, loser: loser.name, mode: modeName, time });
+    if (matchHistory.length > 50) matchHistory.pop();
+    saveHistory();
+  }
+
+  function processInputs() {
+    const spd = 5.2;
+    const local = (gameMode === 'online' && onlineRole === 'p2') ? p2 : p1;
+
+    if (local.hurtTimer === 0) {
+      local.vx = 0;
+      if (keys['KeyA']) { local.vx = -spd; local.facing = -1; }
+      if (keys['KeyD']) { local.vx = spd; local.facing = 1; }
+      if (keys['KeyW'] && local.y === GROUND_Y) {
+        local.vy = -14.5;
+        beep(410, 0.05);
+      }
+    }
+
+    // Hold-to-attack support for P1 / Local
+    if (keys['KeyF']) {
+      if (local.punch() && gameMode === 'online' && onlineChannel) {
+        onlineChannel.postMessage({ type: 'state', action: 'punch' });
+      }
+    }
+    if (keys['KeyG']) {
+      if (local.kick() && gameMode === 'online' && onlineChannel) {
+        onlineChannel.postMessage({ type: 'state', action: 'kick' });
+      }
+    }
+
+    if (gameMode === 'online' && onlineChannel) {
+      onlineChannel.postMessage({ type: 'state', x: local.x, y: local.y, facing: local.facing });
+    }
+
+    if (gameMode === '2p') {
+      if (p2.hurtTimer === 0) {
+        p2.vx = 0;
+        if (keys['ArrowLeft']) { p2.vx = -spd; p2.facing = -1; }
+        if (keys['ArrowRight']) { p2.vx = spd; p2.facing = 1; }
+        if (keys['ArrowUp'] && p2.y === GROUND_Y) {
+          p2.vy = -14.5;
+          beep(410, 0.05);
+        }
+      }
+      // Hold-to-attack support for P2
+      if (keys['KeyK']) p2.punch();
+      if (keys['KeyL']) p2.kick();
+    } else if (gameMode === 'ai') {
+      runAI();
+    }
+  }
+
+  function runAI() {
+    aiTick++;
+    const step = aiDifficulty === 'easy' ? 22 : aiDifficulty === 'medium' ? 11 : 5;
+    if (aiTick % step !== 0) return;
+
+    const dx = p1.x - p2.x;
+    const dist = Math.abs(dx);
+    p2.facing = dx >= 0 ? 1 : -1;
+    if (p2.hurtTimer > 0) return;
+
+    if (dist > 78) {
+      p2.vx = p2.facing * (aiDifficulty === 'hard' ? 5.2 : aiDifficulty === 'medium' ? 4.2 : 3.2);
+      if (Math.random() < 0.08 && p2.y === GROUND_Y) p2.vy = -14.5;
+    } else {
+      p2.vx = 0;
+      const prob = aiDifficulty === 'easy' ? 0.35 : aiDifficulty === 'medium' ? 0.65 : 0.9;
+      if (Math.random() < prob) {
+        if (dist > 60) p2.kick();
+        else Math.random() < 0.5 ? p2.punch() : p2.kick();
+      }
+    }
+  }
+
+  function drawBackground() {
+    ctx.fillStyle = '#111520';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle square grid
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+    ctx.lineWidth = 1;
+    const gridSize = 36;
+    for (let x = 0; x <= canvas.width; x += gridSize) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, GROUND_Y); ctx.stroke();
+    }
+    for (let y = 0; y <= GROUND_Y; y += gridSize) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+    }
+
+    // Ground floor
+    ctx.fillStyle = '#1b2030';
+    ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+
+    ctx.strokeStyle = '#2c3449';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND_Y);
+    ctx.lineTo(canvas.width, GROUND_Y);
+    ctx.stroke();
+  }
+
+  function renderLoop() {
+    drawBackground();
+
+    if (gameRunning) {
+      processInputs();
+      p1.update(p2);
+      p2.update(p1);
+      if (p1.hp <= 0) finishMatch(p2, p1);
+      else if (p2.hp <= 0) finishMatch(p1, p2);
+    }
+
+    p1.draw();
+    p2.draw();
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.life--;
+      ctx.fillStyle = pt.color;
+      ctx.globalAlpha = Math.max(0, pt.life / 15);
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    requestAnimationFrame(renderLoop);
+  }
+
+  function triggerAttack(code) {
+    if (!gameRunning) return;
+    const local = (gameMode === 'online' && onlineRole === 'p2') ? p2 : p1;
+    if (code === 'KeyF') {
+      if (local.punch() && gameMode === 'online' && onlineChannel) onlineChannel.postMessage({ type: 'state', action: 'punch' });
+    } else if (code === 'KeyG') {
+      if (local.kick() && gameMode === 'online' && onlineChannel) onlineChannel.postMessage({ type: 'state', action: 'kick' });
+    } else if (gameMode === '2p') {
+      if (code === 'KeyK') p2.punch();
+      if (code === 'KeyL') p2.kick();
+    }
+  }
+
+  window.addEventListener('keydown', e => {
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    if (!keys[e.code]) {
+      keys[e.code] = true;
+      triggerAttack(e.code);
+    }
+  });
+
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  document.querySelectorAll('.pad-btn').forEach(btn => {
+    const code = btn.dataset.key;
+    const down = e => {
+      e.preventDefault();
+      btn.classList.add('pressed');
+      if (!keys[code]) {
+        keys[code] = true;
+        triggerAttack(code);
+      }
+    };
+    const up = e => {
+      e.preventDefault();
+      btn.classList.remove('pressed');
+      keys[code] = false;
+    };
+    btn.addEventListener('touchstart', down, { passive: false });
+    btn.addEventListener('touchend', up, { passive: false });
+    btn.addEventListener('touchcancel', up, { passive: false });
+    btn.addEventListener('mousedown', down);
+    btn.addEventListener('mouseup', up);
+    btn.addEventListener('mouseleave', up);
+  });
+
+  // Buttons
+  document.getElementById('btnStart').addEventListener('click', () => startMatch(true));
+  document.getElementById('btnReplay').addEventListener('click', () => startMatch(true));
+  document.getElementById('btnToMenu').addEventListener('click', () => {
+    gameRunning = false;
+    document.getElementById('endOverlay').classList.add('hidden');
+    document.getElementById('menuOverlay').classList.remove('hidden');
+  });
+
+  document.getElementById('btnTopHistory').addEventListener('click', () => {
+    renderHistory();
+    document.getElementById('historyOverlay').classList.remove('hidden');
+  });
+  document.getElementById('btnMenuHistory').addEventListener('click', () => {
+    renderHistory();
+    document.getElementById('historyOverlay').classList.remove('hidden');
+  });
+  document.getElementById('btnCloseHist').addEventListener('click', () => {
+    document.getElementById('historyOverlay').classList.add('hidden');
+  });
+  document.getElementById('btnClearHist').addEventListener('click', () => {
+    matchHistory = [];
+    saveHistory();
+  });
+
+  document.getElementById('btnTopGuide').addEventListener('click', () => {
+    document.getElementById('guideOverlay').classList.remove('hidden');
+  });
+  document.getElementById('btnMenuGuide').addEventListener('click', () => {
+    document.getElementById('guideOverlay').classList.remove('hidden');
+  });
+  document.getElementById('btnCloseGuide').addEventListener('click', () => {
+    document.getElementById('guideOverlay').classList.add('hidden');
+  });
+
+  renderHistory();
+  syncNames();
+  renderLoop();
+})();
+</script>
+</body>
+</html>
